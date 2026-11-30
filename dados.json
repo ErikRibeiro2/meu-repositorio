@@ -82,6 +82,26 @@
         "github": "https://github.com/seu-usuario/coletor-de-moedas",
         "demo": ""
       }
+    },
+    {
+      "id": 3,
+      "categoriaId": "dados",
+      "titulo": "Dashboard de RH & People Analytics",
+      "tags": "Power BI · DAX · Modelagem de Dados · People Analytics",
+      "tecnologias": ["Power BI", "DAX", "Power Query", "Modelagem Star Schema"],
+      "descricao": "Painel executivo de Recursos Humanos com indicadores de Headcount, Turnover, motivos de desligamento e diversidade.",
+      "status": "Concluído",
+      "detalhes": {
+        "descricaoCompleta": "Dashboard interativo desenvolvido em Power BI para monitoramento estratégico de Recursos Humanos (People Analytics). O projeto estrutura uma base de colaboradores conectada a uma tabela dimensão calendário (dCalendario), permitindo análises dinâmicas por empresa, departamento, nível hierárquico, unidade e período ao longo de três visões executivas.",
+        "funcionalidades": [
+          "Visão Geral (Headcount): acompanhamento de colaboradores ativos (1.211), admissões, desligamentos e distribuição por empresa e modelo de trabalho (Presencial, Híbrido e Remoto)",
+          "Análise de Turnover: cálculo via DAX de Turnover Geral (22,95%), Voluntário (56,40%), Involuntário (36,07%) e Early Turnover (< 90 dias), além do ranking de motivos de desligamento e tempo de casa (tenure)",
+          "Diversidade e Remuneração: indicadores de representatividade (gênero, PPI e PCD), distribuição etária, escolaridade e matriz de salário médio por nível hierárquico e gênero",
+          "Filtros dinâmicos globais e navegação fluida entre páginas com botões personalizados"
+        ],
+        "github": "https://github.com/ErikRibeiro2/SEU-REPOSITORIO-DASHBOARD-RH",
+        "demo": ""
+      }
     }
   ],
   "Experiencia" : [

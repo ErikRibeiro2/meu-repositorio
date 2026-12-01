@@ -5,6 +5,15 @@ function normalizar(str) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
+function limparDadosParaPrompt(dados) {
+  if (!dados || typeof dados !== "object") return {};
+  const copia = { ...dados };
+  if (Array.isArray(copia.categorias)) {
+    copia.categorias = copia.categorias.map(({ icone, ...resto }) => resto);
+  }
+  return copia;
+}
+
 function gerarRespostaLocal(mensagem, dados) {
   const q = normalizar(mensagem);
   const projetos = dados?.projetos || [];
@@ -112,7 +121,8 @@ function gerarRespostaLocal(mensagem, dados) {
 async function obterModelosDisponiveis(apiKey) {
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`,
+      { signal: AbortSignal.timeout(5000) }
     );
     if (!res.ok) return [];
 
@@ -130,11 +140,12 @@ async function obterModelosDisponiveis(apiKey) {
       )
       .map((m) => m.name.replace("models/", ""));
 
-    // Prioriza modelos 'flash' mais recentes e leves primeiro
-    const flash = modelosValidos.filter((n) => n.includes("flash")).reverse();
-    const outros = modelosValidos.filter((n) => !n.includes("flash")).reverse();
+    // Prioriza modelos 'lite' e 'flash' estáveis (menor latência e menos fila 503)
+    const lite = modelosValidos.filter((n) => n.includes("lite"));
+    const flashEstaveis = modelosValidos.filter((n) => n.includes("flash") && !n.includes("lite") && !n.includes("3.8") && !n.includes("3.7"));
+    const flashNovos = modelosValidos.filter((n) => n.includes("3.7") || n.includes("3.8")).reverse();
 
-    return [...flash, ...outros].slice(0, 4);
+    return [...new Set([...lite, ...flashEstaveis, ...flashNovos])].slice(0, 3);
   } catch {
     return [];
   }
@@ -154,10 +165,12 @@ export default async function handler(req, res) {
     });
   }
 
+  const dadosLimpos = limparDadosParaPrompt(dadosPortfolio);
+
   const promptSystem = `Você é o assistente virtual do portfólio de Erik Ribeiro Café.
-Responda de forma natural, clara, completa e objetiva em português, explorando todos os detalhes técnicos relevantes presentes no JSON abaixo (métricas, ferramentas, funcionalidades, experiências e formação).
-Baseie suas respostas estritamente nos dados do portfólio abaixo:
-${JSON.stringify(dadosPortfolio || {})}
+Responda em português de forma natural, amigável e concisa (máximo 2 parágrafos curtos ou até 5 tópicos objetivos, sem textos longos).
+Baseie suas respostas estritamente nos dados abaixo:
+${JSON.stringify(dadosLimpos)}
 
 Pergunta do usuário: ${mensagem}`;
 
@@ -172,6 +185,7 @@ Pergunta do usuário: ${mensagem}`;
           headers: {
             'Content-Type': 'application/json'
           },
+          signal: AbortSignal.timeout(8000),
           body: JSON.stringify({
             contents: [
               {
@@ -194,7 +208,7 @@ Pergunta do usuário: ${mensagem}`;
         return res.status(200).json({ resposta: textoResposta });
       }
     } catch (erro) {
-      console.warn(`Erro de rede no modelo ${modelo}:`, erro.message);
+      console.warn(`Timeout ou falha no modelo ${modelo}:`, erro.message);
     }
   }
 

@@ -1,50 +1,143 @@
+function normalizar(str) {
+  return (str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 function gerarRespostaLocal(mensagem, dados) {
-  const texto = (mensagem || "").toLowerCase();
+  const q = normalizar(mensagem);
   const projetos = dados?.projetos || [];
+  const categorias = dados?.categorias || [];
   const experiencias = dados?.Experiencia || dados?.experiencia || [];
   const formacao = dados?.formacao || dados?.Formacao || [];
-  const sobre = dados?.sobre || dados?.perfil || {};
 
-  if (texto.includes("projeto") || texto.includes("portfólio") || texto.includes("portfolio")) {
-    if (projetos.length === 0) {
-      return "O portfólio conta com projetos nas áreas de Programação e Dados & Análises. Clique nos cards da tela inicial para explorar os detalhes e repositórios.";
-    }
-    const lista = projetos
-      .map((p) => `• ${p.titulo} (${p.tags || p.categoriaId})`)
+  const projetoEncontrado = projetos.find((p) => {
+    const titulo = normalizar(p.titulo);
+    return (
+      q.includes(titulo) ||
+      (q.includes("dashboard") && titulo.includes("dashboard")) ||
+      (q.includes("people analytics") && titulo.includes("people analytics")) ||
+      (q.includes("moeda") && titulo.includes("moeda")) ||
+      (q.includes("godot") && titulo.includes("moeda")) ||
+      (q.includes("matematica") && titulo.includes("matematica")) ||
+      (q.includes("flutter") && titulo.includes("matematica"))
+    );
+  });
+
+  if (projetoEncontrado) {
+    const funcs = (projetoEncontrado.detalhes?.funcionalidades || [])
+      .map((f) => `• ${f}`)
       .join("\n");
-    return `Aqui estão os principais projetos cadastrados no portfólio de Erik:\n\n${lista}\n\nVocê pode clicar nas categorias na tela principal para ver os detalhes e links de cada um.`;
+    const desc = projetoEncontrado.detalhes?.descricaoCompleta || projetoEncontrado.descricao;
+    const techs = (projetoEncontrado.tecnologias || []).join(", ");
+    return `${projetoEncontrado.titulo} (${projetoEncontrado.status}):\n\n${desc}\n\nTecnologias: ${techs}\n\nPrincipais entregas:\n${funcs}`;
   }
 
-  if (texto.includes("forma") || texto.includes("estudo") || texto.includes("curso") || texto.includes("faculdade")) {
-    if (Array.isArray(formacao) && formacao.length > 0) {
-      const lista = formacao
-        .map((f) => `• ${f.curso || f.titulo} — ${f.instituicao || ""}`)
-        .join("\n");
-      return `Formação acadêmica de Erik Ribeiro Café:\n\n${lista}`;
+  const categoriaEncontrada = categorias.find(
+    (c) => q.includes(normalizar(c.id)) || q.includes(normalizar(c.nome))
+  );
+
+  if (categoriaEncontrada && (q.includes("projeto") || q.includes("categoria") || q.includes("tem"))) {
+    const filtrados = projetos.filter((p) => p.categoriaId === categoriaEncontrada.id);
+    if (filtrados.length === 0) {
+      return `Ainda não há projetos publicados na categoria ${categoriaEncontrada.nome}, mas você pode explorar Programação e Dados & Análises.`;
     }
-    return "Você pode conferir todos os detalhes da formação acadêmica e certificações clicando no botão 'Sobre mim' no canto inferior direito.";
+    const lista = filtrados
+      .map((p) => `• ${p.titulo} (${p.status}): ${p.descricao}`)
+      .join("\n\n");
+    return `Projetos na categoria ${categoriaEncontrada.nome}:\n\n${lista}`;
   }
 
-  if (texto.includes("experi") || texto.includes("trabalho") || texto.includes("emprego") || texto.includes("aché")) {
-    if (Array.isArray(experiencias) && experiencias.length > 0) {
-      const lista = experiencias
-        .map((e) => `• ${e.cargo} na ${e.empresa}`)
-        .join("\n");
-      return `Experiência profissional de Erik:\n\n${lista}`;
+  const todasTecnologias = new Set(["python", "vba", "excel", "power automate", "html", "css", "javascript", "git", "github", "sql"]);
+  projetos.forEach((p) => (p.tecnologias || []).forEach((t) => todasTecnologias.add(t)));
+
+  for (const tech of todasTecnologias) {
+    const techNorm = normalizar(tech);
+    if (techNorm.length >= 2 && new RegExp(`\\b${techNorm}\\b`).test(q)) {
+      const projetosComTech = projetos.filter(
+        (p) =>
+          (p.tecnologias || []).some((t) => normalizar(t).includes(techNorm)) ||
+          normalizar(p.detalhes?.descricaoCompleta || "").includes(techNorm)
+      );
+
+      if (projetosComTech.length > 0) {
+        const detalhesUso = projetosComTech
+          .map((p) => `• ${p.titulo}: ${p.descricao}`)
+          .join("\n");
+        return `Sim! Erik utiliza ${tech.toUpperCase()} na prática. No portfólio, essa tecnologia foi aplicada em:\n\n${detalhesUso}`;
+      }
+
+      if (["python", "vba", "excel", "power automate"].includes(techNorm)) {
+        return `Sim! Erik utiliza ${tech.toUpperCase()} profissionalmente no Aché Laboratórios Farmacêuticos para criar automações e reduzir erros operacionais.`;
+      }
     }
   }
 
-  if (texto.includes("mora") || texto.includes("onde") || texto.includes("local") || texto.includes("cidade")) {
-    return sobre.localizacao
-      ? `Erik reside em ${sobre.localizacao}.`
-      : "Erik está localizado em Guarulhos - SP. Para formas de contato, clique no botão 'Sobre mim' no rodapé da página.";
+  if (q.includes("projeto") || q.includes("portfolio")) {
+    const lista = projetos
+      .map((p) => `• ${p.titulo} [${p.categoriaId.toUpperCase()}] — ${p.descricao}`)
+      .join("\n\n");
+    return `Erik possui ${projetos.length} projetos publicados no portfólio:\n\n${lista}\n\nPergunte sobre qualquer um deles para ver as funcionalidades completas!`;
   }
 
-  if (texto.includes("tecnologia") || texto.includes("linguagem") || texto.includes("ferramenta") || texto.includes("power bi") || texto.includes("python")) {
-    return "Erik atua com desenvolvimento e análise de dados utilizando tecnologias como Python, Power BI (DAX e Power Query), Excel/VBA, JavaScript, HTML/CSS e Git/GitHub.";
+  if (q.includes("forma") || q.includes("estudo") || q.includes("curso") || q.includes("faculdade") || q.includes("univesp") || q.includes("senai") || q.includes("etec")) {
+    const lista = formacao
+      .map((f) => `• ${f.curso} — ${f.instituicao} (${f.inicio}–${f.fim})`)
+      .join("\n");
+    return `Formação acadêmica e técnica de Erik Ribeiro Café:\n\n${lista}`;
   }
 
-  return "Olá! Posso te ajudar a explorar os projetos de Programação e Dados & Análises, além da formação e experiências de Erik Ribeiro Café. Clique em uma das sugestões abaixo ou acesse 'Sobre mim' para contato direto.";
+  if (q.includes("experi") || q.includes("trabalho") || q.includes("emprego") || q.includes("ache") || q.includes("qualidade")) {
+    const lista = experiencias
+      .map((e) => {
+        const ativs = (e.atividades || []).slice(0, 3).map((a) => `  - ${a}`).join("\n");
+        return `• ${e.cargo} na ${e.empresa}:\n${ativs}`;
+      })
+      .join("\n\n");
+    return `Experiência profissional:\n\n${lista}`;
+  }
+
+  if (q.includes("mora") || q.includes("onde") || q.includes("local") || q.includes("cidade") || q.includes("contato")) {
+    return "Erik reside em Guarulhos - SP. Para links de contato direto (LinkedIn, GitHub e e-mail), clique no botão 'Sobre mim' no canto inferior direito.";
+  }
+
+  if (q.includes("tecnologia") || q.includes("linguagem") || q.includes("ferramenta") || q.includes("domina") || q.includes("sabe")) {
+    return "As principais tecnologias de Erik são:\n\n• Dados & BI: Power BI, DAX, Power Query, Modelagem Star Schema e Excel/VBA\n• Programação & Automação: Python, Power Automate, JavaScript, HTML/CSS, Dart/Flutter e Godot (GDScript)\n• Versionamento: Git e GitHub";
+  }
+
+  return "Posso responder sobre os projetos (como o Dashboard de RH & People Analytics, Aplicativo de Matemática ou Jogo 2D), tecnologias específicas (DAX, Python, Power BI, Flutter), formação ou experiência no Aché. O que você gostaria de saber?";
+}
+
+async function obterModelosDisponiveis(apiKey) {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
+    );
+    if (!res.ok) return [];
+
+    const data = await res.json();
+    const modelosValidos = (data.models || [])
+      .filter(
+        (m) =>
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes("generateContent") &&
+          m.name.includes("gemini") &&
+          !m.name.includes("embedding") &&
+          !m.name.includes("vision") &&
+          !m.name.includes("image") &&
+          !m.name.includes("tts")
+      )
+      .map((m) => m.name.replace("models/", ""));
+
+    // Prioriza modelos 'flash' mais recentes e leves primeiro
+    const flash = modelosValidos.filter((n) => n.includes("flash")).reverse();
+    const outros = modelosValidos.filter((n) => !n.includes("flash")).reverse();
+
+    return [...flash, ...outros].slice(0, 4);
+  } catch {
+    return [];
+  }
 }
 
 export default async function handler(req, res) {
@@ -53,7 +146,7 @@ export default async function handler(req, res) {
   }
 
   const { mensagem, dadosPortfolio } = req.body || {};
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
 
   if (!apiKey) {
     return res.status(200).json({
@@ -62,22 +155,18 @@ export default async function handler(req, res) {
   }
 
   const promptSystem = `Você é o assistente virtual do portfólio de Erik Ribeiro Café.
-Responda de forma clara, amigável e objetiva em português (máximo de 3 parágrafos curtos).
+Responda de forma natural, clara, completa e objetiva em português, explorando todos os detalhes técnicos relevantes presentes no JSON abaixo (métricas, ferramentas, funcionalidades, experiências e formação).
 Baseie suas respostas estritamente nos dados do portfólio abaixo:
 ${JSON.stringify(dadosPortfolio || {})}
 
 Pergunta do usuário: ${mensagem}`;
 
-  const modelos = [
-    'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
-    'gemini-2.0-flash'
-  ];
+  const modelos = await obterModelosDisponiveis(apiKey);
 
   for (const modelo of modelos) {
     try {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey.trim()}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: {
@@ -105,11 +194,10 @@ Pergunta do usuário: ${mensagem}`;
         return res.status(200).json({ resposta: textoResposta });
       }
     } catch (erro) {
-      console.warn(`Falha de rede no modelo ${modelo}:`, erro.message);
+      console.warn(`Erro de rede no modelo ${modelo}:`, erro.message);
     }
   }
 
-  // Se todos os modelos estiverem indisponíveis, responde usando os dados locais sem exibir erro ao visitante
   return res.status(200).json({
     resposta: gerarRespostaLocal(mensagem, dadosPortfolio)
   });

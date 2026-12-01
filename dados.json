@@ -108,6 +108,9 @@
     {
       "empresa": "Aché Laboratórios Farmaceuticos",
       "cargo": "Jovem Aprendiz - Garantia da Qualidade",
+      "Status": "Contrato encerrado",
+      "AnoInicio": 2024,
+      "AnoFim": 2026,
       "atividades" : [
         "Análise detalhada de processos operacionais em ambiente corporativo altamente regulado, mapeando regras de negócio e identificando oportunidades de melhoria contínua.",
         "Criação e implementação de automações utilizando Python, Excel (VBA) e Power Automate para eliminação de tarefas manuais e redução de erros operacionais.",
